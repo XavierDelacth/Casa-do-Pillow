@@ -38,7 +38,7 @@ A casa inclui os seguintes componentes:
 ```
 projeto-casa/
 │
-├── casa_renderizada.py          # Código principal
+├── NhaCasa.py          # Código principal
 ├── README.md                     # Documentação
 │
 └── img/                         # Pasta de saída
