@@ -1,453 +1,405 @@
 """
-Projeto: Casa 2D com Sistema de Coordenadas Cartesianas
-Descrição: Desenho técnico de uma casa 2D baseado em sketch arquitetônico
-           com eixos cartesianos, coordenadas nomeadas e elementos detalhados.
-Autor: Sistema de Desenho Técnico
-Data: Dezembro 2024
+================================================================================
+EXERCÍCIO: RENDERIZAÇÃO DE UMA CASA
+Disciplina: Computação Gráfica
+Autor: [Seu Nome]
+Data: 11/12/2025
+================================================================================
+
+RELATÓRIO TÉCNICO:
+
+1. RESOLUÇÃO DA IMAGEM:
+   - Dimensões escolhidas: 800x600 pixels
+   - Justificativa:
+     * Proporção 4:3 (padrão tradicional, equilibrado)
+     * 800x600 oferece boa clareza visual sem exigir muito processamento
+     * Permite desenho detalhado dos elementos da casa
+     * Resolução suficiente para visualização em tela e impressão básica
+
+2. SISTEMA DE COORDENADAS (PROJEÇÃO):
+   - Pillow usa sistema de coordenadas 2D cartesiano modificado:
+     * Origem (0,0) no canto superior esquerdo
+     * Eixo X cresce para a direita
+     * Eixo Y cresce para BAIXO (invertido do cartesiano tradicional)
+   - Influência na renderização:
+     * Todos os cálculos Y devem considerar a inversão
+     * Facilita posicionamento de elementos na tela
+     * Sistema intuitivo para interfaces gráficas
+
+3. GEOMETRIA E PROPORÇÕES:
+   - Casa ocupa aproximadamente 50% da largura da tela (400px)
+   - Casa ocupa aproximadamente 60% da altura útil (360px)
+   - Centralizada horizontalmente: margens de 200px de cada lado
+   - Proporções dos elementos mantêm harmonia visual:
+     * Telhado: 30% da altura total da casa
+     * Paredes: 55% da altura total
+     * Base/fundação: 15% da altura total
+     
+================================================================================
 """
 
-from PIL import Image, ImageDraw, ImageFont
-import math
+from PIL import Image, ImageDraw
 
-class Coordenada:
-    """Classe para representar coordenadas 2D"""
-    def __init__(self, x, y, nome):
-        self.x = x
-        self.y = y
-        self.nome = nome
-    
-    def __repr__(self):
-        return f"{self.nome}: ({self.x}, {self.y})"
-    
-    def tupla(self):
-        return (self.x, self.y)
+# ==============================================================================
+# CONFIGURAÇÃO DA RESOLUÇÃO
+# ==============================================================================
 
-class GerenciadorCoordenadas:
-    """Gerencia todas as coordenadas do projeto"""
-    def __init__(self):
-        self.coordenadas = []
-        self.contador = 0
-    
-    def adicionar(self, x, y, descricao=""):
-        self.contador += 1
-        nome = f"P{self.contador}"
-        coord = Coordenada(x, y, nome)
-        self.coordenadas.append((coord, descricao))
-        return coord
-    
-    def listar_por_categoria(self, categoria):
-        print(f"\n{'='*75}")
-        print(f"  {categoria}")
-        print(f"{'='*75}")
-        for coord, desc in self.coordenadas:
-            if categoria.lower() in desc.lower():
-                print(f"  {coord.nome:6} = ({coord.x:5}, {coord.y:5})  ->  {desc}")
+# Definição da resolução da imagem (largura x altura)
+WIDTH = 800   # Largura em pixels
+HEIGHT = 600  # Altura em pixels
 
-class CasaTecnica2D:
-    """Classe para desenho técnico da casa com eixos cartesianos"""
-    
-    def __init__(self, largura=1400, altura=900):
-        self.largura = largura
-        self.altura = altura
-        self.imagem = Image.new('RGB', (largura, altura), color='#F8F9FA')
-        self.draw = ImageDraw.Draw(self.imagem, 'RGBA')
-        self.coords = GerenciadorCoordenadas()
-        
-        # Origem do sistema de coordenadas (centro-inferior)
-        self.origem_x = largura // 2
-        self.origem_y = altura - 150
-        
-        # Carregar fonte
-        try:
-            self.font_small = ImageFont.truetype("arial.ttf", 11)
-            self.font_medium = ImageFont.truetype("arial.ttf", 14)
-            self.font_large = ImageFont.truetype("arial.ttf", 16)
-        except:
-            self.font_small = ImageFont.load_default()
-            self.font_medium = ImageFont.load_default()
-            self.font_large = ImageFont.load_default()
-    
-    def converter_coords(self, x, y):
-        """Converte coordenadas cartesianas para coordenadas de pixel"""
-        pixel_x = self.origem_x + x
-        pixel_y = self.origem_y - y
-        return (pixel_x, pixel_y)
-    
-    def desenhar_eixos_cartesianos(self):
-        """Desenha o sistema de eixos cartesianos com grid"""
-        print("\n" + "="*75)
-        print("  SISTEMA DE COORDENADAS CARTESIANAS")
-        print("="*75)
-        print(f"  Origem: ({self.origem_x}, {self.origem_y}) pixels")
-        print(f"  Conversão: Cartesiano (x, y) → Pixel (x+origem_x, origem_y-y)")
-        
-        # Grid de fundo
-        for x in range(-600, 700, 50):
-            px1, py1 = self.converter_coords(x, -100)
-            px2, py2 = self.converter_coords(x, 500)
-            cor = '#D0D0D0' if x % 100 != 0 else '#B0B0B0'
-            self.draw.line([(px1, py1), (px2, py2)], fill=cor, width=1)
-        
-        for y in range(-100, 550, 50):
-            px1, py1 = self.converter_coords(-600, y)
-            px2, py2 = self.converter_coords(600, y)
-            cor = '#D0D0D0' if y % 100 != 0 else '#B0B0B0'
-            self.draw.line([(px1, py1), (px2, py2)], fill=cor, width=1)
-        
-        # Eixo X (horizontal)
-        px1, py = self.converter_coords(-600, 0)
-        px2, _ = self.converter_coords(600, 0)
-        self.draw.line([(px1, py), (px2, py)], fill='#2C3E50', width=3)
-        
-        # Seta X
-        self.draw.polygon([
-            (px2, py),
-            (px2 - 15, py - 8),
-            (px2 - 15, py + 8)
-        ], fill='#2C3E50')
-        
-        # Eixo Y (vertical)
-        px, py1 = self.converter_coords(0, -100)
-        _, py2 = self.converter_coords(0, 500)
-        self.draw.line([(px, py1), (px, py2)], fill='#2C3E50', width=3)
-        
-        # Seta Y
-        self.draw.polygon([
-            (px, py2),
-            (px - 8, py2 + 15),
-            (px + 8, py2 + 15)
-        ], fill='#2C3E50')
-        
-        # Labels dos eixos
-        self.draw.text((px2 - 25, py + 15), "X", fill='#2C3E50', font=self.font_large)
-        self.draw.text((px + 15, py2 + 5), "Y", fill='#2C3E50', font=self.font_large)
-        
-        # Marcações numéricas
-        for x in range(-600, 650, 100):
-            if x == 0:
-                continue
-            px, py = self.converter_coords(x, 0)
-            self.draw.line([(px, py - 8), (px, py + 8)], fill='#2C3E50', width=2)
-            self.draw.text((px - 15, py + 12), str(x), fill='#34495E', font=self.font_small)
-        
-        for y in range(0, 550, 100):
-            if y == 0:
-                continue
-            px, py = self.converter_coords(0, y)
-            self.draw.line([(px - 8, py), (px + 8, py)], fill='#2C3E50', width=2)
-            self.draw.text((px + 12, py - 8), str(y), fill='#34495E', font=self.font_small)
-        
-        # Origem (0,0)
-        px, py = self.converter_coords(0, 0)
-        self.draw.text((px + 10, py + 10), "O(0,0)", fill='#E74C3C', font=self.font_medium)
-    
-    def desenhar_sombra_casa(self):
-        """Desenha a sombra projetada da casa"""
-        offset_x, offset_y = 15, -10
-        
-        # Sombra do corpo
-        sombra_corpo = [
-            self.converter_coords(-100 + offset_x, 0 + offset_y),
-            self.converter_coords(-100 + offset_x, 250 + offset_y),
-            self.converter_coords(100 + offset_x, 250 + offset_y),
-            self.converter_coords(100 + offset_x, 0 + offset_y)
-        ]
-        self.draw.polygon(sombra_corpo, fill=(0, 0, 0, 40))
-        
-        # Sombra do teto
-        sombra_teto = [
-            self.converter_coords(-120 + offset_x, 250 + offset_y),
-            self.converter_coords(0 + offset_x, 350 + offset_y),
-            self.converter_coords(120 + offset_x, 250 + offset_y)
-        ]
-        self.draw.polygon(sombra_teto, fill=(0, 0, 0, 40))
-    
-    def desenhar_corpo_casa(self):
-        """Desenha o corpo principal da casa (paredes)"""
-        # Coordenadas do corpo retangular
-        P1 = self.coords.adicionar(-100, 0, "CORPO - Canto inferior esquerdo")
-        P2 = self.coords.adicionar(-100, 250, "CORPO - Canto superior esquerdo")
-        P3 = self.coords.adicionar(100, 250, "CORPO - Canto superior direito")
-        P4 = self.coords.adicionar(100, 0, "CORPO - Canto inferior direito")
-        
-        corpo = [
-            self.converter_coords(P1.x, P1.y),
-            self.converter_coords(P2.x, P2.y),
-            self.converter_coords(P3.x, P3.y),
-            self.converter_coords(P4.x, P4.y)
-        ]
-        
-        # Desenhar corpo com preenchimento
-        self.draw.polygon(corpo, fill='#E8DCC0', outline='#8B7355', width=3)
-        
-        # Adicionar linhas de profundidade (lado esquerdo mais escuro)
-        linha_esquerda = [
-            self.converter_coords(-100, 0),
-            self.converter_coords(-100, 250),
-            self.converter_coords(-85, 250),
-            self.converter_coords(-85, 0)
-        ]
-        self.draw.polygon(linha_esquerda, fill=(0, 0, 0, 25))
-        
-        # Marcar vértices
-        for p, nome in [(P1, "P1"), (P2, "P2"), (P3, "P3"), (P4, "P4")]:
-            px, py = self.converter_coords(p.x, p.y)
-            self.draw.ellipse([(px-4, py-4), (px+4, py+4)], fill='#E74C3C', outline='#C0392B')
-            self.draw.text((px+8, py-12), nome, fill='#E74C3C', font=self.font_medium)
-    
-    def desenhar_teto(self):
-        """Desenha o telhado triangular"""
-        P5 = self.coords.adicionar(-120, 250, "TETO - Base esquerda")
-        P6 = self.coords.adicionar(0, 350, "TETO - Pico central")
-        P7 = self.coords.adicionar(120, 250, "TETO - Base direita")
-        
-        teto = [
-            self.converter_coords(P5.x, P5.y),
-            self.converter_coords(P6.x, P6.y),
-            self.converter_coords(P7.x, P7.y)
-        ]
-        
-        # Desenhar teto com preenchimento
-        self.draw.polygon(teto, fill='#A0522D', outline='#654321', width=3)
-        
-        # Lado esquerdo mais escuro (sombra)
-        lado_esq = [
-            self.converter_coords(-120, 250),
-            self.converter_coords(0, 350),
-            self.converter_coords(0, 250)
-        ]
-        self.draw.polygon(lado_esq, fill=(0, 0, 0, 35))
-        
-        # Linhas de telhas
-        for i in range(260, 350, 15):
-            x_start = -120 + (i - 250) * 1.2
-            px1, py1 = self.converter_coords(x_start, i)
-            px2, py2 = self.converter_coords(0, i)
-            self.draw.line([(px1, py1), (px2, py2)], fill='#654321', width=2)
-            
-            px3, py3 = self.converter_coords(0, i)
-            x_end = 120 - (i - 250) * 1.2
-            px4, py4 = self.converter_coords(x_end, i)
-            self.draw.line([(px3, py3), (px4, py4)], fill='#8B4513', width=2)
-        
-        # Marcar vértices
-        for p, nome in [(P5, "P5"), (P6, "P6"), (P7, "P7")]:
-            px, py = self.converter_coords(p.x, p.y)
-            self.draw.ellipse([(px-4, py-4), (px+4, py+4)], fill='#E74C3C', outline='#C0392B')
-            self.draw.text((px+8, py-12), nome, fill='#E74C3C', font=self.font_medium)
-    
-    def desenhar_porta(self):
-        """Desenha a porta central"""
-        P8 = self.coords.adicionar(-25, 0, "PORTA - Canto inferior esquerdo")
-        P9 = self.coords.adicionar(-25, 80, "PORTA - Canto superior esquerdo")
-        P10 = self.coords.adicionar(25, 80, "PORTA - Canto superior direito")
-        P11 = self.coords.adicionar(25, 0, "PORTA - Canto inferior direito")
-        
-        porta = [
-            self.converter_coords(P8.x, P8.y),
-            self.converter_coords(P9.x, P9.y),
-            self.converter_coords(P10.x, P10.y),
-            self.converter_coords(P11.x, P11.y)
-        ]
-        
-        # Desenhar porta
-        self.draw.polygon(porta, fill='#654321', outline='#3E2723', width=2)
-        
-        # Linhas verticais de madeira
-        for x in range(-20, 26, 10):
-            px1, py1 = self.converter_coords(x, 0)
-            px2, py2 = self.converter_coords(x, 80)
-            self.draw.line([(px1, py1), (px2, py2)], fill=(80, 50, 30, 50), width=1)
-        
-        # Maçaneta
-        P12 = self.coords.adicionar(18, 40, "PORTA - Maçaneta")
-        px, py = self.converter_coords(P12.x, P12.y)
-        self.draw.ellipse([(px-3, py-3), (px+3, py+3)], fill='#FFD700', outline='#DAA520')
-        
-        # Marcar vértices
-        for p, nome in [(P8, "P8"), (P9, "P9"), (P10, "P10"), (P11, "P11"), (P12, "P12")]:
-            px, py = self.converter_coords(p.x, p.y)
-            self.draw.ellipse([(px-3, py-3), (px+3, py+3)], fill='#3498DB', outline='#2980B9')
-            offset_x = -35 if p.x < 0 else 8
-            offset_y = -12 if nome in ["P9", "P10"] else 8
-            self.draw.text((px+offset_x, py+offset_y), nome, fill='#3498DB', font=self.font_small)
-    
-    def desenhar_janela(self, x_centro, y_centro, largura, altura, descricao):
-        """Desenha uma janela com coordenadas nomeadas"""
-        P_sup_esq = self.coords.adicionar(x_centro - largura//2, y_centro + altura//2, 
-                                          f"JANELA {descricao} - Superior esquerdo")
-        P_inf_esq = self.coords.adicionar(x_centro - largura//2, y_centro - altura//2, 
-                                          f"JANELA {descricao} - Inferior esquerdo")
-        P_inf_dir = self.coords.adicionar(x_centro + largura//2, y_centro - altura//2, 
-                                          f"JANELA {descricao} - Inferior direito")
-        P_sup_dir = self.coords.adicionar(x_centro + largura//2, y_centro + altura//2, 
-                                          f"JANELA {descricao} - Superior direito")
-        
-        janela = [
-            self.converter_coords(P_sup_esq.x, P_sup_esq.y),
-            self.converter_coords(P_inf_esq.x, P_inf_esq.y),
-            self.converter_coords(P_inf_dir.x, P_inf_dir.y),
-            self.converter_coords(P_sup_dir.x, P_sup_dir.y)
-        ]
-        
-        # Desenhar janela
-        self.draw.polygon(janela, fill='#87CEEB', outline='#4682B4', width=2)
-        
-        # Cruz divisória
-        px_c, py_c = self.converter_coords(x_centro, y_centro)
-        px_esq, _ = self.converter_coords(x_centro - largura//2, y_centro)
-        px_dir, _ = self.converter_coords(x_centro + largura//2, y_centro)
-        _, py_sup = self.converter_coords(x_centro, y_centro + altura//2)
-        _, py_inf = self.converter_coords(x_centro, y_centro - altura//2)
-        
-        self.draw.line([(px_c, py_sup), (px_c, py_inf)], fill='#4682B4', width=2)
-        self.draw.line([(px_esq, py_c), (px_dir, py_c)], fill='#4682B4', width=2)
-        
-        # Reflexo
-        reflexo = [
-            self.converter_coords(x_centro - largura//2, y_centro + altura//2),
-            self.converter_coords(x_centro - largura//2, y_centro),
-            self.converter_coords(x_centro + largura//2, y_centro + altura//2)
-        ]
-        self.draw.polygon(reflexo, fill=(255, 255, 255, 60))
-        
-        # Marcar vértices
-        pontos = [
-            (P_sup_esq, f"P{P_sup_esq.nome[1:]}"),
-            (P_inf_esq, f"P{P_inf_esq.nome[1:]}"),
-            (P_inf_dir, f"P{P_inf_dir.nome[1:]}"),
-            (P_sup_dir, f"P{P_sup_dir.nome[1:]}")
-        ]
-        
-        for p, nome in pontos:
-            px, py = self.converter_coords(p.x, p.y)
-            self.draw.ellipse([(px-3, py-3), (px+3, py+3)], fill='#9B59B6', outline='#8E44AD')
-            offset_x = -30 if p.x < x_centro else 8
-            offset_y = -12 if p.y > y_centro else 8
-            self.draw.text((px+offset_x, py+offset_y), nome, fill='#9B59B6', font=self.font_small)
-    
-    def desenhar_janelas(self):
-        """Desenha todas as janelas"""
-        # Janela no eixo X NEGATIVO (esquerda)
-        self.desenhar_janela(-60, 170, 30, 40, "ESQUERDA (X<0)")
-        
-        # Janelas no eixo X POSITIVO (direita) - 2 janelas pequenas empilhadas
-        self.desenhar_janela(60, 170, 30, 40, "DIREITA 1 (X>0)")
-        self.desenhar_janela(60, 90, 30, 40, "DIREITA 2 (X>0)")
-    
-    def desenhar_arvore(self):
-        """Desenha uma árvore no eixo X negativo"""
-        # Tronco
-        P_tronco_1 = self.coords.adicionar(-250, 0, "ÁRVORE - Tronco inferior esquerdo")
-        P_tronco_2 = self.coords.adicionar(-250, 60, "ÁRVORE - Tronco superior esquerdo")
-        P_tronco_3 = self.coords.adicionar(-230, 60, "ÁRVORE - Tronco superior direito")
-        P_tronco_4 = self.coords.adicionar(-230, 0, "ÁRVORE - Tronco inferior direito")
-        
-        tronco = [
-            self.converter_coords(P_tronco_1.x, P_tronco_1.y),
-            self.converter_coords(P_tronco_2.x, P_tronco_2.y),
-            self.converter_coords(P_tronco_3.x, P_tronco_3.y),
-            self.converter_coords(P_tronco_4.x, P_tronco_4.y)
-        ]
-        
-        # Desenhar tronco
-        self.draw.polygon(tronco, fill='#8B4513', outline='#654321', width=2)
-        
-        # Copa (círculos)
-        P_copa_1 = self.coords.adicionar(-240, 90, "ÁRVORE - Copa centro")
-        P_copa_2 = self.coords.adicionar(-260, 75, "ÁRVORE - Copa esquerda")
-        P_copa_3 = self.coords.adicionar(-220, 75, "ÁRVORE - Copa direita")
-        
-        copas = [
-            (P_copa_1, 35, '#228B22'),
-            (P_copa_2, 28, '#2E8B57'),
-            (P_copa_3, 28, '#2E8B57')
-        ]
-        
-        for coord, raio, cor in copas:
-            px, py = self.converter_coords(coord.x, coord.y)
-            self.draw.ellipse([(px-raio, py-raio), (px+raio, py+raio)], 
-                            fill=cor, outline='#006400', width=2)
-        
-        # Marcar vértices do tronco
-        vertices_tronco = [P_tronco_1, P_tronco_2, P_tronco_3, P_tronco_4]
-        for p in vertices_tronco:
-            px, py = self.converter_coords(p.x, p.y)
-            nome = f"P{p.nome[1:]}"
-            self.draw.ellipse([(px-3, py-3), (px+3, py+3)], fill='#27AE60', outline='#229954')
-            self.draw.text((px-30, py-5), nome, fill='#27AE60', font=self.font_small)
-        
-        # Marcar centros da copa
-        for coord in [P_copa_1, P_copa_2, P_copa_3]:
-            px, py = self.converter_coords(coord.x, coord.y)
-            nome = f"P{coord.nome[1:]}"
-            self.draw.ellipse([(px-3, py-3), (px+3, py+3)], fill='#27AE60', outline='#229954')
-            self.draw.text((px+8, py-8), nome, fill='#27AE60', font=self.font_small)
-    
-    def gerar_relatorio_coordenadas(self):
-        """Gera relatório detalhado de coordenadas"""
-        self.coords.listar_por_categoria("CORPO")
-        self.coords.listar_por_categoria("TETO")
-        self.coords.listar_por_categoria("PORTA")
-        self.coords.listar_por_categoria("JANELA")
-        self.coords.listar_por_categoria("ÁRVORE")
-        
-        print(f"\n{'='*75}")
-        print(f"  TOTAL DE PONTOS CATALOGADOS: {self.coords.contador}")
-        print(f"  TOTAL DE POLÍGONOS: 7 (corpo, teto, porta, 3 janelas, árvore)")
-        print(f"{'='*75}\n")
-    
-    def executar(self):
-        """Executa o desenho completo"""
-        print("\n" + "█"*75)
-        print("█" + " "*73 + "█")
-        print("█" + "  CASA 2D - DESENHO TÉCNICO COM COORDENADAS CARTESIANAS".center(73) + "█")
-        print("█" + "  Projeto Acadêmico - Computação Gráfica com Pillow".center(73) + "█")
-        print("█" + " "*73 + "█")
-        print("█"*75)
-        
-        # Desenhar sistema de coordenadas
-        self.desenhar_eixos_cartesianos()
-        
-        # Desenhar elementos da casa
-        print("\n  [1/6] Desenhando sombra da casa...")
-        self.desenhar_sombra_casa()
-        
-        print("  [2/6] Desenhando corpo da casa...")
-        self.desenhar_corpo_casa()
-        
-        print("  [3/6] Desenhando telhado...")
-        self.desenhar_teto()
-        
-        print("  [4/6] Desenhando porta...")
-        self.desenhar_porta()
-        
-        print("  [5/6] Desenhando janelas...")
-        self.desenhar_janelas()
-        
-        print("  [6/6] Desenhando árvore...")
-        self.desenhar_arvore()
-        
-        # Gerar relatório
-        print("\n  Gerando relatório de coordenadas...")
-        self.gerar_relatorio_coordenadas()
-        
-        # Salvar
-        self.imagem.save('casa_2d_tecnica.png', quality=95, dpi=(300, 300))
-        
-        print("="*75)
-        print("  ✓ Desenho técnico concluído!")
-        print("  ✓ Arquivo: casa_2d_tecnica.png")
-        print("  ✓ Resolução: 1400x900 pixels @ 300 DPI")
-        print("  ✓ Sistema: Coordenadas Cartesianas com origem em (0,0)")
-        print("="*75 + "\n")
-        
-        try:
-            self.imagem.show()
-        except:
-            print("  [INFO] Abra o arquivo casa_2d_tecnica.png para visualizar\n")
+# Criar imagem com fundo bege claro (céu/ambiente)
+img = Image.new('RGB', (WIDTH, HEIGHT), '#F5EFD8')
+draw = ImageDraw.Draw(img)
 
-# ==================== EXECUÇÃO ====================
-if __name__ == "__main__":
-    casa = CasaTecnica2D(largura=1400, altura=900)
-    casa.executar()
+# ==============================================================================
+# DEFINIÇÃO DAS DIMENSÕES DA CASA (GEOMETRIA)
+# ==============================================================================
+
+# Cálculo das dimensões principais baseadas na resolução
+# A casa ocupará 50% da largura da tela
+HOUSE_WIDTH = WIDTH * 0.5  # 400 pixels
+HOUSE_BODY_HEIGHT = HEIGHT * 0.35  # 210 pixels
+
+# Centralização horizontal da casa
+# Cálculo: (largura_total - largura_casa) / 2
+HOUSE_LEFT = (WIDTH - HOUSE_WIDTH) / 2  # 200 pixels
+HOUSE_RIGHT = HOUSE_LEFT + HOUSE_WIDTH   # 600 pixels
+
+# Posicionamento vertical
+# Casa termina a 85% da altura da tela
+HOUSE_BOTTOM = HEIGHT * 0.85  # 510 pixels (base da casa)
+HOUSE_TOP = HOUSE_BOTTOM - HOUSE_BODY_HEIGHT  # 300 pixels
+
+# ==============================================================================
+# RENDERIZAÇÃO DO CHÃO/BASE
+# ==============================================================================
+
+# Desenhar chão (bege esverdeado)
+# Ocupa os últimos 15% da altura da imagem
+ground_top = HEIGHT * 0.85
+draw.rectangle(
+    [0, ground_top, WIDTH, HEIGHT],
+    fill='#D4D1B8',
+    outline=None
+)
+
+# ==============================================================================
+# RENDERIZAÇÃO DO TELHADO
+# ==============================================================================
+
+# Cálculo do telhado triangular
+# Altura do telhado: 25% da altura do corpo da casa
+ROOF_HEIGHT = HOUSE_BODY_HEIGHT * 0.65  # 136 pixels
+ROOF_PEAK_X = (HOUSE_LEFT + HOUSE_RIGHT) / 2  # Centro horizontal: 400 pixels
+ROOF_PEAK_Y = HOUSE_TOP - ROOF_HEIGHT  # Pico do telhado
+
+# Extensão do telhado além das paredes (15 pixels de cada lado)
+ROOF_OVERHANG = 15
+
+# Desenhar telhado como polígono triangular
+draw.polygon(
+    [
+        (HOUSE_LEFT - ROOF_OVERHANG, HOUSE_TOP),  # Canto inferior esquerdo
+        (ROOF_PEAK_X, ROOF_PEAK_Y),                # Pico do telhado
+        (HOUSE_RIGHT + ROOF_OVERHANG, HOUSE_TOP)  # Canto inferior direito
+    ],
+    fill='#6B6B5D',
+    outline='#3D3D36'
+)
+
+# Contorno do telhado (linhas mais grossas para destaque)
+draw.line(
+    [HOUSE_LEFT - ROOF_OVERHANG, HOUSE_TOP, ROOF_PEAK_X, ROOF_PEAK_Y],
+    fill='#2D2D26',
+    width=3
+)
+draw.line(
+    [ROOF_PEAK_X, ROOF_PEAK_Y, HOUSE_RIGHT + ROOF_OVERHANG, HOUSE_TOP],
+    fill='#2D2D26',
+    width=3
+)
+
+# ==============================================================================
+# RENDERIZAÇÃO DO CORPO DA CASA (PAREDES)
+# ==============================================================================
+
+# Corpo principal da casa (verde acinzentado - textura de madeira)
+draw.rectangle(
+    [HOUSE_LEFT, HOUSE_TOP, HOUSE_RIGHT, HOUSE_BOTTOM],
+    fill='#A8B5A0',
+    outline='#3D3D36',
+    width=2
+)
+
+# Textura de madeira: linhas verticais espaçadas regularmente
+# Espaçamento: 8 pixels entre cada linha
+line_spacing = 8
+for x in range(int(HOUSE_LEFT + 4), int(HOUSE_RIGHT), line_spacing):
+    draw.line(
+        [x, HOUSE_TOP, x, HOUSE_BOTTOM],
+        fill='#95A28D',
+        width=1
+    )
+
+# ==============================================================================
+# RENDERIZAÇÃO DA JANELA DO SÓTÃO (CIRCULAR)
+# ==============================================================================
+
+# Janela circular no sótão - centralizada no triângulo do telhado
+ATTIC_WINDOW_RADIUS = 15
+ATTIC_WINDOW_X = ROOF_PEAK_X  # Centralizada
+ATTIC_WINDOW_Y = HOUSE_TOP - (ROOF_HEIGHT * 0.5)  # Meio do telhado
+
+# Desenhar círculo
+draw.ellipse(
+    [
+        ATTIC_WINDOW_X - ATTIC_WINDOW_RADIUS,
+        ATTIC_WINDOW_Y - ATTIC_WINDOW_RADIUS,
+        ATTIC_WINDOW_X + ATTIC_WINDOW_RADIUS,
+        ATTIC_WINDOW_Y + ATTIC_WINDOW_RADIUS
+    ],
+    fill='#E8DCC0',
+    outline='#3D3D36',
+    width=2
+)
+
+# Cruz divisória na janela circular
+draw.line(
+    [ATTIC_WINDOW_X - ATTIC_WINDOW_RADIUS, ATTIC_WINDOW_Y,
+     ATTIC_WINDOW_X + ATTIC_WINDOW_RADIUS, ATTIC_WINDOW_Y],
+    fill='#3D3D36',
+    width=2
+)
+draw.line(
+    [ATTIC_WINDOW_X, ATTIC_WINDOW_Y - ATTIC_WINDOW_RADIUS,
+     ATTIC_WINDOW_X, ATTIC_WINDOW_Y + ATTIC_WINDOW_RADIUS],
+    fill='#3D3D36',
+    width=2
+)
+
+# ==============================================================================
+# RENDERIZAÇÃO DAS JANELAS LATERAIS (RETANGULARES)
+# ==============================================================================
+
+# Dimensões das janelas laterais (quadradas)
+WINDOW_SIZE = 40
+WINDOW_Y_TOP = HOUSE_TOP + 50
+
+# Janela esquerda
+LEFT_WINDOW_LEFT = HOUSE_LEFT + 70
+LEFT_WINDOW_RIGHT = LEFT_WINDOW_LEFT + WINDOW_SIZE
+LEFT_WINDOW_BOTTOM = WINDOW_Y_TOP + WINDOW_SIZE
+
+draw.rectangle(
+    [LEFT_WINDOW_LEFT, WINDOW_Y_TOP, LEFT_WINDOW_RIGHT, LEFT_WINDOW_BOTTOM],
+    fill='#B8D8E8',
+    outline='#3D3D36',
+    width=2
+)
+
+# Divisão vertical da janela esquerda
+mid_x_left = LEFT_WINDOW_LEFT + (WINDOW_SIZE / 2)
+draw.line(
+    [mid_x_left, WINDOW_Y_TOP, mid_x_left, LEFT_WINDOW_BOTTOM],
+    fill='#3D3D36',
+    width=2
+)
+
+# Janela direita
+RIGHT_WINDOW_RIGHT = HOUSE_RIGHT - 70
+RIGHT_WINDOW_LEFT = RIGHT_WINDOW_RIGHT - WINDOW_SIZE
+RIGHT_WINDOW_BOTTOM = WINDOW_Y_TOP + WINDOW_SIZE
+
+draw.rectangle(
+    [RIGHT_WINDOW_LEFT, WINDOW_Y_TOP, RIGHT_WINDOW_RIGHT, RIGHT_WINDOW_BOTTOM],
+    fill='#B8D8E8',
+    outline='#3D3D36',
+    width=2
+)
+
+# Divisão vertical da janela direita
+mid_x_right = RIGHT_WINDOW_LEFT + (WINDOW_SIZE / 2)
+draw.line(
+    [mid_x_right, WINDOW_Y_TOP, mid_x_right, RIGHT_WINDOW_BOTTOM],
+    fill='#3D3D36',
+    width=2
+)
+
+# ==============================================================================
+# RENDERIZAÇÃO DA PORTA
+# ==============================================================================
+
+# Dimensões da porta (mais alta que larga)
+DOOR_WIDTH = 55
+DOOR_HEIGHT = 85
+
+# Centralização horizontal da porta
+DOOR_LEFT = ROOF_PEAK_X - (DOOR_WIDTH / 2)
+DOOR_RIGHT = DOOR_LEFT + DOOR_WIDTH
+DOOR_TOP = HOUSE_BOTTOM - DOOR_HEIGHT
+DOOR_BOTTOM_POS = HOUSE_BOTTOM
+
+# Desenhar porta (vermelho)
+draw.rectangle(
+    [DOOR_LEFT, DOOR_TOP, DOOR_RIGHT, DOOR_BOTTOM_POS],
+    fill='#C74D47',
+    outline='#3D3D36',
+    width=2
+)
+
+# Painéis decorativos na porta (dois retângulos)
+panel_margin = 8
+
+# Painel superior
+draw.rectangle(
+    [
+        DOOR_LEFT + panel_margin,
+        DOOR_TOP + 8,
+        DOOR_RIGHT - panel_margin,
+        DOOR_TOP + 28
+    ],
+    fill=None,
+    outline='#8B3A35',
+    width=2
+)
+
+# Painel inferior
+draw.rectangle(
+    [
+        DOOR_LEFT + panel_margin,
+        DOOR_TOP + 35,
+        DOOR_RIGHT - panel_margin,
+        DOOR_BOTTOM_POS - 8
+    ],
+    fill=None,
+    outline='#8B3A35',
+    width=2
+)
+
+# Maçaneta da porta (círculo pequeno)
+knob_x = DOOR_RIGHT - 15
+knob_y = DOOR_BOTTOM_POS - 40
+knob_radius = 3
+
+draw.ellipse(
+    [knob_x - knob_radius, knob_y - knob_radius,
+     knob_x + knob_radius, knob_y + knob_radius],
+    fill='#FFD700'
+)
+
+# ==============================================================================
+# RENDERIZAÇÃO DA JANELA INFERIOR COM GRADE (4 QUADRADOS)
+# ==============================================================================
+
+# Janela com grade 2x2 - lado direito inferior
+GRID_WINDOW_SIZE = 45
+GRID_WINDOW_LEFT = HOUSE_RIGHT - 140
+GRID_WINDOW_RIGHT = GRID_WINDOW_LEFT + GRID_WINDOW_SIZE
+GRID_WINDOW_TOP = HOUSE_TOP + 120
+GRID_WINDOW_BOTTOM = GRID_WINDOW_TOP + GRID_WINDOW_SIZE
+
+# Desenhar janela
+draw.rectangle(
+    [GRID_WINDOW_LEFT, GRID_WINDOW_TOP, GRID_WINDOW_RIGHT, GRID_WINDOW_BOTTOM],
+    fill='#B8D8E8',
+    outline='#3D3D36',
+    width=2
+)
+
+# Grade 2x2 (4 quadrados)
+mid_x = (GRID_WINDOW_LEFT + GRID_WINDOW_RIGHT) / 2
+mid_y = (GRID_WINDOW_TOP + GRID_WINDOW_BOTTOM) / 2
+
+# Linha vertical central
+draw.line(
+    [mid_x, GRID_WINDOW_TOP, mid_x, GRID_WINDOW_BOTTOM],
+    fill='#3D3D36',
+    width=2
+)
+
+# Linha horizontal central
+draw.line(
+    [GRID_WINDOW_LEFT, mid_y, GRID_WINDOW_RIGHT, mid_y],
+    fill='#3D3D36',
+    width=2
+)
+
+# ==============================================================================
+# RENDERIZAÇÃO DOS DEGRAUS DA ENTRADA
+# ==============================================================================
+
+# Degrau superior (próximo à porta)
+step1_width = DOOR_WIDTH + 20
+step1_height = 10
+step1_left = ROOF_PEAK_X - (step1_width / 2)
+step1_right = ROOF_PEAK_X + (step1_width / 2)
+
+draw.rectangle(
+    [step1_left, HOUSE_BOTTOM, step1_right, HOUSE_BOTTOM + step1_height],
+    fill='#9B9B8D',
+    outline='#3D3D36',
+    width=2
+)
+
+# Degrau inferior (mais largo)
+step2_width = step1_width + 20
+step2_left = ROOF_PEAK_X - (step2_width / 2)
+step2_right = ROOF_PEAK_X + (step2_width / 2)
+
+draw.rectangle(
+    [step2_left, HOUSE_BOTTOM + step1_height, 
+     step2_right, HOUSE_BOTTOM + (step1_height * 2)],
+    fill='#8B8B7D',
+    outline='#3D3D36',
+    width=2
+)
+
+# ==============================================================================
+# LINHA DE BASE DA FUNDAÇÃO
+# ==============================================================================
+
+# Linha horizontal que define a base da casa
+draw.line(
+    [HOUSE_LEFT - 20, HOUSE_BOTTOM, HOUSE_RIGHT + 20, HOUSE_BOTTOM],
+    fill='#3D3D36',
+    width=3
+)
+
+# ==============================================================================
+# SALVAR E EXIBIR RESULTADO
+# ==============================================================================
+
+import os
+
+# Criar pasta 'img' se não existir
+output_dir = 'img'
+if not os.path.exists(output_dir):
+    os.makedirs(output_dir)
+    print(f"Pasta '{output_dir}' criada com sucesso!")
+
+# Caminho completo do arquivo
+output_path = os.path.join(output_dir, 'casa_renderizada.png')
+
+# Salvar imagem no disco
+img.save(output_path)
+print("=" * 80)
+print("RENDERIZAÇÃO CONCLUÍDA COM SUCESSO!")
+print("=" * 80)
+print(f"Resolução da imagem: {WIDTH}x{HEIGHT} pixels")
+print(f"Dimensões da casa: {HOUSE_WIDTH:.0f}x{HOUSE_BODY_HEIGHT:.0f} pixels")
+print(f"Altura total (com telhado): {(HOUSE_BODY_HEIGHT + ROOF_HEIGHT):.0f} pixels")
+print(f"Arquivo salvo em: {output_path}")
+print("=" * 80)
+print("\nElementos renderizados:")
+print("✓ Telhado triangular")
+print("✓ Corpo da casa com textura de madeira")
+print("✓ Janela circular no sótão")
+print("✓ Duas janelas laterais")
+print("✓ Porta centralizada com painéis decorativos")
+print("✓ Janela com grade 2x2")
+print("✓ Degraus na entrada")
+print("=" * 80)
+
+# Exibir imagem (se ambiente suportar)
+img.show()
