@@ -1,405 +1,373 @@
 """
-================================================================================
-EXERCÍCIO: RENDERIZAÇÃO DE UMA CASA
-Disciplina: Computação Gráfica
-Autor: [Seu Nome]
-Data: 11/12/2025
-================================================================================
+RENDERIZAÇÃO DE CASA 2D COM PROFUNDIDADE - PILLOW
+Projeto de Computação Gráfica - ISPTEC
 
-RELATÓRIO TÉCNICO:
+RESOLUÇÃO ESCOLHIDA: 1200x800 pixels
+Justificativa: Resolução adequada para visualização clara em monitores modernos,
+oferecendo boa proporção (3:2) que permite composição equilibrada com efeito de profundidade.
 
-1. RESOLUÇÃO DA IMAGEM:
-   - Dimensões escolhidas: 800x600 pixels
-   - Justificativa:
-     * Proporção 4:3 (padrão tradicional, equilibrado)
-     * 800x600 oferece boa clareza visual sem exigir muito processamento
-     * Permite desenho detalhado dos elementos da casa
-     * Resolução suficiente para visualização em tela e impressão básica
-
-2. SISTEMA DE COORDENADAS (PROJEÇÃO):
-   - Pillow usa sistema de coordenadas 2D cartesiano modificado:
-     * Origem (0,0) no canto superior esquerdo
-     * Eixo X cresce para a direita
-     * Eixo Y cresce para BAIXO (invertido do cartesiano tradicional)
-   - Influência na renderização:
-     * Todos os cálculos Y devem considerar a inversão
-     * Facilita posicionamento de elementos na tela
-     * Sistema intuitivo para interfaces gráficas
-
-3. GEOMETRIA E PROPORÇÕES:
-   - Casa ocupa aproximadamente 50% da largura da tela (400px)
-   - Casa ocupa aproximadamente 60% da altura útil (360px)
-   - Centralizada horizontalmente: margens de 200px de cada lado
-   - Proporções dos elementos mantêm harmonia visual:
-     * Telhado: 30% da altura total da casa
-     * Paredes: 55% da altura total
-     * Base/fundação: 15% da altura total
-     
-================================================================================
+TÉCNICAS DE PROFUNDIDADE:
+- Perspectiva isométrica simulada
+- Sombras em múltiplas camadas
+- Sobreposição de elementos
+- Gradientes e tons mais escuros para laterais
+- Elementos em diferentes planos (fundo, meio, frente)
 """
 
 from PIL import Image, ImageDraw
 
-# ==============================================================================
-# CONFIGURAÇÃO DA RESOLUÇÃO
-# ==============================================================================
+# ==================== CONFIGURAÇÃO DE RESOLUÇÃO ====================
+LARGURA = 1200
+ALTURA = 800
 
-# Definição da resolução da imagem (largura x altura)
-WIDTH = 800   # Largura em pixels
-HEIGHT = 600  # Altura em pixels
+# ==================== CORES COM PROFUNDIDADE ====================
+COR_CEU = (220, 225, 200)
+COR_CHAO = (200, 210, 180)
+COR_GRAMA = (140, 190, 120)
 
-# Criar imagem com fundo bege claro (céu/ambiente)
-img = Image.new('RGB', (WIDTH, HEIGHT), '#F5EFD8')
-draw = ImageDraw.Draw(img)
+# Casa - tons com profundidade
+COR_PAREDE_FRENTE = (135, 150, 145)      # Tom mais claro (frente)
+COR_PAREDE_LATERAL = (100, 115, 110)     # Tom mais escuro (lateral)
+COR_PAREDE_ESCURA = (85, 100, 95)        # Sombra
 
-# ==============================================================================
-# DEFINIÇÃO DAS DIMENSÕES DA CASA (GEOMETRIA)
-# ==============================================================================
+# Telhado com profundidade
+COR_TELHADO_FRENTE = (105, 110, 135)     # Tom mais claro
+COR_TELHADO_LATERAL = (80, 85, 105)      # Tom mais escuro
+COR_TELHADO_SOMBRA = (65, 70, 90)        # Sombra do telhado
 
-# Cálculo das dimensões principais baseadas na resolução
-# A casa ocupará 50% da largura da tela
-HOUSE_WIDTH = WIDTH * 0.5  # 400 pixels
-HOUSE_BODY_HEIGHT = HEIGHT * 0.35  # 210 pixels
+# Outros elementos
+COR_PORTA = (60, 65, 75)
+COR_JANELA = (255, 250, 210)
+COR_MOLDURA = (210, 170, 90)
+COR_CHAMINE_FRENTE = (115, 120, 130)
+COR_CHAMINE_LATERAL = (90, 95, 105)
+COR_TOPO_CHAMINE = (80, 85, 95)
 
-# Centralização horizontal da casa
-# Cálculo: (largura_total - largura_casa) / 2
-HOUSE_LEFT = (WIDTH - HOUSE_WIDTH) / 2  # 200 pixels
-HOUSE_RIGHT = HOUSE_LEFT + HOUSE_WIDTH   # 600 pixels
+# Árvores
+COR_TRONCO = (100, 70, 50)
+COR_FOLHAGEM = (75, 175, 95)
+COR_FOLHAGEM_ESCURA = (60, 150, 75)
 
-# Posicionamento vertical
-# Casa termina a 85% da altura da tela
-HOUSE_BOTTOM = HEIGHT * 0.85  # 510 pixels (base da casa)
-HOUSE_TOP = HOUSE_BOTTOM - HOUSE_BODY_HEIGHT  # 300 pixels
+# Arbustos
+COR_ARBUSTO = (155, 200, 135)
+COR_ARBUSTO_CLARO = (175, 215, 155)
 
-# ==============================================================================
-# RENDERIZAÇÃO DO CHÃO/BASE
-# ==============================================================================
+# ==================== CRIAÇÃO DA IMAGEM ====================
+imagem = Image.new('RGB', (LARGURA, ALTURA), COR_CEU)
+desenho = ImageDraw.Draw(imagem)
 
-# Desenhar chão (bege esverdeado)
-# Ocupa os últimos 15% da altura da imagem
-ground_top = HEIGHT * 0.85
-draw.rectangle(
-    [0, ground_top, WIDTH, HEIGHT],
-    fill='#D4D1B8',
-    outline=None
-)
+# ==================== CHÃO E GRAMA ====================
+y_horizonte = int(ALTURA * 0.65)
+desenho.rectangle([0, y_horizonte, LARGURA, ALTURA], fill=COR_CHAO)
 
-# ==============================================================================
-# RENDERIZAÇÃO DO TELHADO
-# ==============================================================================
+y_grama = int(ALTURA * 0.70)
+desenho.rectangle([0, y_grama, LARGURA, ALTURA], fill=COR_GRAMA)
 
-# Cálculo do telhado triangular
-# Altura do telhado: 25% da altura do corpo da casa
-ROOF_HEIGHT = HOUSE_BODY_HEIGHT * 0.65  # 136 pixels
-ROOF_PEAK_X = (HOUSE_LEFT + HOUSE_RIGHT) / 2  # Centro horizontal: 400 pixels
-ROOF_PEAK_Y = HOUSE_TOP - ROOF_HEIGHT  # Pico do telhado
+# ==================== FUNÇÃO PARA DESENHAR ÁRVORE COM PROFUNDIDADE ====================
+def desenhar_arvore_3d(x_centro, y_base, escala=1.0):
+    """Desenha árvore com efeito de profundidade"""
+    largura_tronco = int(35 * escala)
+    altura_tronco = int(110 * escala)
+    raio_copa = int(85 * escala)
+    
+    # Sombra do tronco
+    desenho.rectangle([x_centro - largura_tronco//2 + 5, y_base - altura_tronco + 5,
+                       x_centro + largura_tronco//2 + 5, y_base + 5],
+                      fill=(80, 60, 45))
+    
+    # Tronco
+    desenho.rectangle([x_centro - largura_tronco//2, y_base - altura_tronco,
+                       x_centro + largura_tronco//2, y_base],
+                      fill=COR_TRONCO)
+    
+    y_centro_copa = y_base - altura_tronco - raio_copa//2
+    
+    # Sombra da copa
+    desenho.ellipse([x_centro - raio_copa + 8, y_centro_copa - raio_copa + 8,
+                     x_centro + raio_copa + 8, y_centro_copa + raio_copa + 8],
+                    fill=COR_FOLHAGEM_ESCURA)
+    
+    # Copa principal
+    desenho.ellipse([x_centro - raio_copa, y_centro_copa - raio_copa,
+                     x_centro + raio_copa, y_centro_copa + raio_copa],
+                    fill=COR_FOLHAGEM)
+    
+    # Destaques para volume
+    desenho.ellipse([x_centro - raio_copa//2, y_centro_copa - raio_copa + 15,
+                     x_centro + raio_copa//3, y_centro_copa - raio_copa//3],
+                    fill=(90, 190, 110))
 
-# Extensão do telhado além das paredes (15 pixels de cada lado)
-ROOF_OVERHANG = 15
+# Árvores em segundo plano
+desenhar_arvore_3d(int(LARGURA * 0.15), y_grama - 20, escala=1.3)
+desenhar_arvore_3d(int(LARGURA * 0.85), y_grama - 20, escala=1.3)
 
-# Desenhar telhado como polígono triangular
-draw.polygon(
-    [
-        (HOUSE_LEFT - ROOF_OVERHANG, HOUSE_TOP),  # Canto inferior esquerdo
-        (ROOF_PEAK_X, ROOF_PEAK_Y),                # Pico do telhado
-        (HOUSE_RIGHT + ROOF_OVERHANG, HOUSE_TOP)  # Canto inferior direito
-    ],
-    fill='#6B6B5D',
-    outline='#3D3D36'
-)
+# ==================== DIMENSÕES DA CASA COM PERSPECTIVA ====================
+largura_casa_frente = int(LARGURA * 0.30)
+altura_casa = int(ALTURA * 0.38)
+profundidade = int(largura_casa_frente * 0.35)  # Profundidade lateral visível
 
-# Contorno do telhado (linhas mais grossas para destaque)
-draw.line(
-    [HOUSE_LEFT - ROOF_OVERHANG, HOUSE_TOP, ROOF_PEAK_X, ROOF_PEAK_Y],
-    fill='#2D2D26',
-    width=3
-)
-draw.line(
-    [ROOF_PEAK_X, ROOF_PEAK_Y, HOUSE_RIGHT + ROOF_OVERHANG, HOUSE_TOP],
-    fill='#2D2D26',
-    width=3
-)
+x_casa = (LARGURA - largura_casa_frente) // 2 - profundidade // 2
+y_casa = int(ALTURA * 0.42)
 
-# ==============================================================================
-# RENDERIZAÇÃO DO CORPO DA CASA (PAREDES)
-# ==============================================================================
+# ==================== SOMBRA DA CASA ====================
+sombra_offset = 15
+desenho.polygon([
+    (x_casa + sombra_offset, y_casa + altura_casa + sombra_offset),
+    (x_casa + largura_casa_frente + profundidade + sombra_offset, 
+     y_casa + altura_casa + sombra_offset),
+    (x_casa + largura_casa_frente + profundidade + sombra_offset * 2, 
+     y_casa + altura_casa + sombra_offset // 2),
+    (x_casa + sombra_offset * 2, y_casa + altura_casa)
+], fill=(100, 120, 100, 180))
 
-# Corpo principal da casa (verde acinzentado - textura de madeira)
-draw.rectangle(
-    [HOUSE_LEFT, HOUSE_TOP, HOUSE_RIGHT, HOUSE_BOTTOM],
-    fill='#A8B5A0',
-    outline='#3D3D36',
-    width=2
-)
+# ==================== PAREDE LATERAL (DIREITA) - PROFUNDIDADE ====================
+# Esta parede dá o efeito 3D
+lateral_direita = [
+    (x_casa + largura_casa_frente, y_casa),
+    (x_casa + largura_casa_frente + profundidade, y_casa - profundidade // 2),
+    (x_casa + largura_casa_frente + profundidade, y_casa + altura_casa - profundidade // 2),
+    (x_casa + largura_casa_frente, y_casa + altura_casa)
+]
+desenho.polygon(lateral_direita, fill=COR_PAREDE_LATERAL)
 
-# Textura de madeira: linhas verticais espaçadas regularmente
-# Espaçamento: 8 pixels entre cada linha
-line_spacing = 8
-for x in range(int(HOUSE_LEFT + 4), int(HOUSE_RIGHT), line_spacing):
-    draw.line(
-        [x, HOUSE_TOP, x, HOUSE_BOTTOM],
-        fill='#95A28D',
-        width=1
-    )
+# Borda da lateral para definição
+desenho.line([
+    (x_casa + largura_casa_frente, y_casa),
+    (x_casa + largura_casa_frente + profundidade, y_casa - profundidade // 2),
+    (x_casa + largura_casa_frente + profundidade, y_casa + altura_casa - profundidade // 2),
+    (x_casa + largura_casa_frente, y_casa + altura_casa)
+], fill=COR_PAREDE_ESCURA, width=2)
 
-# ==============================================================================
-# RENDERIZAÇÃO DA JANELA DO SÓTÃO (CIRCULAR)
-# ==============================================================================
+# ==================== PAREDE FRONTAL PRINCIPAL ====================
+desenho.rectangle([x_casa, y_casa, x_casa + largura_casa_frente, y_casa + altura_casa],
+                  fill=COR_PAREDE_FRENTE)
 
-# Janela circular no sótão - centralizada no triângulo do telhado
-ATTIC_WINDOW_RADIUS = 15
-ATTIC_WINDOW_X = ROOF_PEAK_X  # Centralizada
-ATTIC_WINDOW_Y = HOUSE_TOP - (ROOF_HEIGHT * 0.5)  # Meio do telhado
+# ==================== SALIÊNCIA DO ANDAR SUPERIOR ====================
+largura_saliencia = int(largura_casa_frente * 0.48)
+altura_saliencia = int(altura_casa * 0.42)
+prof_saliencia = int(profundidade * 1.2)
 
-# Desenhar círculo
-draw.ellipse(
-    [
-        ATTIC_WINDOW_X - ATTIC_WINDOW_RADIUS,
-        ATTIC_WINDOW_Y - ATTIC_WINDOW_RADIUS,
-        ATTIC_WINDOW_X + ATTIC_WINDOW_RADIUS,
-        ATTIC_WINDOW_Y + ATTIC_WINDOW_RADIUS
-    ],
-    fill='#E8DCC0',
-    outline='#3D3D36',
-    width=2
-)
+x_saliencia = x_casa + int(largura_casa_frente * 0.48)
+y_saliencia = y_casa + int(altura_casa * 0.12)
 
-# Cruz divisória na janela circular
-draw.line(
-    [ATTIC_WINDOW_X - ATTIC_WINDOW_RADIUS, ATTIC_WINDOW_Y,
-     ATTIC_WINDOW_X + ATTIC_WINDOW_RADIUS, ATTIC_WINDOW_Y],
-    fill='#3D3D36',
-    width=2
-)
-draw.line(
-    [ATTIC_WINDOW_X, ATTIC_WINDOW_Y - ATTIC_WINDOW_RADIUS,
-     ATTIC_WINDOW_X, ATTIC_WINDOW_Y + ATTIC_WINDOW_RADIUS],
-    fill='#3D3D36',
-    width=2
-)
+# Lateral da saliência (profundidade)
+lateral_saliencia = [
+    (x_saliencia + largura_saliencia, y_saliencia),
+    (x_saliencia + largura_saliencia + prof_saliencia, y_saliencia - prof_saliencia // 2),
+    (x_saliencia + largura_saliencia + prof_saliencia, 
+     y_saliencia + altura_saliencia - prof_saliencia // 2),
+    (x_saliencia + largura_saliencia, y_saliencia + altura_saliencia)
+]
+desenho.polygon(lateral_saliencia, fill=COR_PAREDE_LATERAL)
 
-# ==============================================================================
-# RENDERIZAÇÃO DAS JANELAS LATERAIS (RETANGULARES)
-# ==============================================================================
+# Frente da saliência
+desenho.rectangle([x_saliencia, y_saliencia, 
+                   x_saliencia + largura_saliencia, y_saliencia + altura_saliencia],
+                  fill=COR_PAREDE_FRENTE)
 
-# Dimensões das janelas laterais (quadradas)
-WINDOW_SIZE = 40
-WINDOW_Y_TOP = HOUSE_TOP + 50
+# Borda da saliência
+desenho.line([
+    (x_saliencia + largura_saliencia, y_saliencia),
+    (x_saliencia + largura_saliencia + prof_saliencia, y_saliencia - prof_saliencia // 2),
+    (x_saliencia + largura_saliencia + prof_saliencia, 
+     y_saliencia + altura_saliencia - prof_saliencia // 2),
+    (x_saliencia + largura_saliencia, y_saliencia + altura_saliencia)
+], fill=COR_PAREDE_ESCURA, width=2)
+
+# ==================== TELHADO PRINCIPAL COM PROFUNDIDADE ====================
+altura_telhado = int(altura_casa * 0.28)
+y_topo_telhado = y_casa - altura_telhado
+
+# Lado lateral do telhado (escuro)
+telhado_lateral = [
+    (x_casa + largura_casa_frente, y_casa + 5),
+    (x_casa + largura_casa_frente + profundidade, y_casa - profundidade // 2 + 5),
+    (x_casa + largura_casa_frente + profundidade + 35, y_topo_telhado - profundidade // 2 + 25),
+    (x_casa + largura_casa_frente + 35, y_topo_telhado + 25)
+]
+desenho.polygon(telhado_lateral, fill=COR_TELHADO_LATERAL)
+
+# Frente do telhado (mais clara)
+telhado_frente = [
+    (x_casa - 25, y_casa + 5),
+    (x_casa + int(largura_casa_frente * 0.35), y_topo_telhado),
+    (x_casa + largura_casa_frente + 35, y_topo_telhado + 25),
+    (x_casa + largura_casa_frente, y_casa + 5)
+]
+desenho.polygon(telhado_frente, fill=COR_TELHADO_FRENTE)
+
+# Sombra do telhado
+desenho.polygon([
+    (x_casa - 25, y_casa + 5),
+    (x_casa + int(largura_casa_frente * 0.15), y_topo_telhado + 15),
+    (x_casa + int(largura_casa_frente * 0.35), y_topo_telhado)
+], fill=COR_TELHADO_SOMBRA)
+
+# ==================== TELHADO DA SALIÊNCIA ====================
+altura_telhado_sal = int(altura_saliencia * 0.45)
+
+# Lateral do telhado da saliência
+telhado_sal_lateral = [
+    (x_saliencia + largura_saliencia, y_saliencia + 3),
+    (x_saliencia + largura_saliencia + prof_saliencia, 
+     y_saliencia - prof_saliencia // 2 + 3),
+    (x_saliencia + largura_saliencia + prof_saliencia + 20, 
+     y_saliencia - altura_telhado_sal - prof_saliencia // 2 + 5),
+    (x_saliencia + largura_saliencia + 20, y_saliencia - altura_telhado_sal + 5)
+]
+desenho.polygon(telhado_sal_lateral, fill=COR_TELHADO_LATERAL)
+
+# Frente do telhado da saliência
+telhado_sal_frente = [
+    (x_saliencia - 18, y_saliencia + 3),
+    (x_saliencia + largura_saliencia // 2, y_saliencia - altura_telhado_sal),
+    (x_saliencia + largura_saliencia + 20, y_saliencia - altura_telhado_sal + 5),
+    (x_saliencia + largura_saliencia, y_saliencia + 3)
+]
+desenho.polygon(telhado_sal_frente, fill=COR_TELHADO_FRENTE)
+
+# ==================== CHAMINÉ COM PROFUNDIDADE ====================
+largura_chamine = int(largura_casa_frente * 0.10)
+altura_chamine = int(altura_casa * 0.32)
+prof_chamine = int(largura_chamine * 0.6)
+
+x_chamine = x_casa + int(largura_casa_frente * 0.20)
+y_chamine = y_topo_telhado - altura_chamine // 2
+
+# Lateral da chaminé
+lateral_chamine = [
+    (x_chamine + largura_chamine, y_chamine),
+    (x_chamine + largura_chamine + prof_chamine, y_chamine - prof_chamine // 2),
+    (x_chamine + largura_chamine + prof_chamine, y_chamine + altura_chamine - prof_chamine // 2),
+    (x_chamine + largura_chamine, y_chamine + altura_chamine)
+]
+desenho.polygon(lateral_chamine, fill=COR_CHAMINE_LATERAL)
+
+# Frente da chaminé
+desenho.rectangle([x_chamine, y_chamine, 
+                   x_chamine + largura_chamine, y_chamine + altura_chamine],
+                  fill=COR_CHAMINE_FRENTE)
+
+# Topo da chaminé com profundidade
+topo_altura = 12
+# Topo lateral
+desenho.polygon([
+    (x_chamine + largura_chamine - 6, y_chamine - topo_altura),
+    (x_chamine + largura_chamine + prof_chamine + 6, 
+     y_chamine - prof_chamine // 2 - topo_altura),
+    (x_chamine + largura_chamine + prof_chamine + 6, 
+     y_chamine - prof_chamine // 2),
+    (x_chamine + largura_chamine - 6, y_chamine)
+], fill=COR_CHAMINE_LATERAL)
+
+# Topo frente
+desenho.rectangle([x_chamine - 6, y_chamine - topo_altura,
+                   x_chamine + largura_chamine - 6, y_chamine],
+                  fill=COR_TOPO_CHAMINE)
+
+# Topo superior
+desenho.polygon([
+    (x_chamine - 6, y_chamine - topo_altura),
+    (x_chamine + largura_chamine - 6, y_chamine - topo_altura),
+    (x_chamine + largura_chamine + prof_chamine + 6, 
+     y_chamine - prof_chamine // 2 - topo_altura),
+    (x_chamine + prof_chamine - 6, y_chamine - prof_chamine // 2 - topo_altura)
+], fill=(100, 105, 115))
+
+# ==================== PORTA ====================
+largura_porta = int(largura_casa_frente * 0.16)
+altura_porta = int(altura_casa * 0.38)
+x_porta = x_casa + int(largura_casa_frente * 0.28)
+y_porta = y_casa + altura_casa - altura_porta
+
+# Sombra da porta
+desenho.rectangle([x_porta + 3, y_porta + 3, 
+                   x_porta + largura_porta + 3, y_casa + altura_casa + 3],
+                  fill=(50, 55, 65))
+
+# Porta
+desenho.rectangle([x_porta, y_porta, x_porta + largura_porta, y_casa + altura_casa],
+                  fill=COR_PORTA)
+
+# Maçaneta
+x_macaneta = x_porta + largura_porta - 15
+y_macaneta = y_porta + altura_porta // 2
+desenho.ellipse([x_macaneta - 5, y_macaneta - 5, x_macaneta + 5, y_macaneta + 5],
+                fill=(200, 160, 80))
+
+# ==================== JANELAS DO TÉRREO ====================
+largura_janela = int(largura_casa_frente * 0.13)
+altura_janela = int(altura_casa * 0.22)
+
+def desenhar_janela_3d(x, y, larg, alt):
+    """Desenha janela com moldura e profundidade"""
+    # Sombra
+    desenho.rectangle([x + 2, y + 2, x + larg + 2, y + alt + 2],
+                      fill=(100, 110, 105))
+    # Moldura
+    desenho.rectangle([x - 5, y - 5, x + larg + 5, y + alt + 5],
+                      fill=COR_MOLDURA)
+    # Vidro
+    desenho.rectangle([x, y, x + larg, y + alt], fill=COR_JANELA)
+    # Divisórias
+    x_meio = x + larg // 2
+    y_meio = y + alt // 2
+    desenho.line([x_meio, y, x_meio, y + alt], fill=COR_MOLDURA, width=3)
+    desenho.line([x, y_meio, x + larg, y_meio], fill=COR_MOLDURA, width=3)
+    # Brilho no vidro
+    desenho.rectangle([x + 5, y + 5, x + larg // 2 - 5, y + alt // 2 - 5],
+                      fill=(255, 255, 230))
 
 # Janela esquerda
-LEFT_WINDOW_LEFT = HOUSE_LEFT + 70
-LEFT_WINDOW_RIGHT = LEFT_WINDOW_LEFT + WINDOW_SIZE
-LEFT_WINDOW_BOTTOM = WINDOW_Y_TOP + WINDOW_SIZE
-
-draw.rectangle(
-    [LEFT_WINDOW_LEFT, WINDOW_Y_TOP, LEFT_WINDOW_RIGHT, LEFT_WINDOW_BOTTOM],
-    fill='#B8D8E8',
-    outline='#3D3D36',
-    width=2
-)
-
-# Divisão vertical da janela esquerda
-mid_x_left = LEFT_WINDOW_LEFT + (WINDOW_SIZE / 2)
-draw.line(
-    [mid_x_left, WINDOW_Y_TOP, mid_x_left, LEFT_WINDOW_BOTTOM],
-    fill='#3D3D36',
-    width=2
-)
+x_jan_esq = x_casa + int(largura_casa_frente * 0.08)
+y_jan = y_casa + int(altura_casa * 0.48)
+desenhar_janela_3d(x_jan_esq, y_jan, largura_janela, altura_janela)
 
 # Janela direita
-RIGHT_WINDOW_RIGHT = HOUSE_RIGHT - 70
-RIGHT_WINDOW_LEFT = RIGHT_WINDOW_RIGHT - WINDOW_SIZE
-RIGHT_WINDOW_BOTTOM = WINDOW_Y_TOP + WINDOW_SIZE
+x_jan_dir = x_porta + largura_porta + int(largura_casa_frente * 0.08)
+desenhar_janela_3d(x_jan_dir, y_jan, largura_janela, altura_janela)
 
-draw.rectangle(
-    [RIGHT_WINDOW_LEFT, WINDOW_Y_TOP, RIGHT_WINDOW_RIGHT, RIGHT_WINDOW_BOTTOM],
-    fill='#B8D8E8',
-    outline='#3D3D36',
-    width=2
-)
+# ==================== JANELA SUPERIOR ESQUERDA ====================
+larg_jan_sup = int(largura_janela * 0.75)
+alt_jan_sup = int(altura_janela * 0.85)
+x_jan_sup = x_casa + int(largura_casa_frente * 0.10)
+y_jan_sup = y_casa + int(altura_casa * 0.18)
+desenhar_janela_3d(x_jan_sup, y_jan_sup, larg_jan_sup, alt_jan_sup)
 
-# Divisão vertical da janela direita
-mid_x_right = RIGHT_WINDOW_LEFT + (WINDOW_SIZE / 2)
-draw.line(
-    [mid_x_right, WINDOW_Y_TOP, mid_x_right, RIGHT_WINDOW_BOTTOM],
-    fill='#3D3D36',
-    width=2
-)
+# ==================== JANELAS DA SALIÊNCIA (3 PAINÉIS) ====================
+margem = int(largura_saliencia * 0.08)
+larg_painel = int((largura_saliencia - 4 * margem) / 3)
+alt_painel = int(altura_saliencia * 0.42)
+y_painel = y_saliencia + int(altura_saliencia * 0.28)
 
-# ==============================================================================
-# RENDERIZAÇÃO DA PORTA
-# ==============================================================================
+for i in range(3):
+    x_painel = x_saliencia + margem + i * (larg_painel + margem)
+    desenhar_janela_3d(x_painel, y_painel, larg_painel, alt_painel)
 
-# Dimensões da porta (mais alta que larga)
-DOOR_WIDTH = 55
-DOOR_HEIGHT = 85
+# ==================== ARBUSTOS COM PROFUNDIDADE ====================
+def desenhar_arbusto_3d(x, y, largura, altura):
+    """Desenha arbusto com sombra e volume"""
+    # Sombra
+    desenho.ellipse([x - largura//2 + 5, y - altura + 5,
+                     x + largura//2 + 5, y + 5],
+                    fill=(110, 140, 100))
+    # Arbusto escuro (fundo)
+    desenho.ellipse([x - largura//2, y - altura,
+                     x + largura//2, y],
+                    fill=COR_ARBUSTO)
+    # Arbusto claro (destaque)
+    desenho.ellipse([x - largura//3, y - altura + 10,
+                     x + largura//3, y - 10],
+                    fill=COR_ARBUSTO_CLARO)
 
-# Centralização horizontal da porta
-DOOR_LEFT = ROOF_PEAK_X - (DOOR_WIDTH / 2)
-DOOR_RIGHT = DOOR_LEFT + DOOR_WIDTH
-DOOR_TOP = HOUSE_BOTTOM - DOOR_HEIGHT
-DOOR_BOTTOM_POS = HOUSE_BOTTOM
+# Arbustos na frente
+desenhar_arbusto_3d(x_casa - 45, y_casa + altura_casa, 70, 60)
+desenhar_arbusto_3d(x_casa + largura_casa_frente + profundidade + 50, 
+                    y_casa + altura_casa - 15, 80, 65)
 
-# Desenhar porta (vermelho)
-draw.rectangle(
-    [DOOR_LEFT, DOOR_TOP, DOOR_RIGHT, DOOR_BOTTOM_POS],
-    fill='#C74D47',
-    outline='#3D3D36',
-    width=2
-)
-
-# Painéis decorativos na porta (dois retângulos)
-panel_margin = 8
-
-# Painel superior
-draw.rectangle(
-    [
-        DOOR_LEFT + panel_margin,
-        DOOR_TOP + 8,
-        DOOR_RIGHT - panel_margin,
-        DOOR_TOP + 28
-    ],
-    fill=None,
-    outline='#8B3A35',
-    width=2
-)
-
-# Painel inferior
-draw.rectangle(
-    [
-        DOOR_LEFT + panel_margin,
-        DOOR_TOP + 35,
-        DOOR_RIGHT - panel_margin,
-        DOOR_BOTTOM_POS - 8
-    ],
-    fill=None,
-    outline='#8B3A35',
-    width=2
-)
-
-# Maçaneta da porta (círculo pequeno)
-knob_x = DOOR_RIGHT - 15
-knob_y = DOOR_BOTTOM_POS - 40
-knob_radius = 3
-
-draw.ellipse(
-    [knob_x - knob_radius, knob_y - knob_radius,
-     knob_x + knob_radius, knob_y + knob_radius],
-    fill='#FFD700'
-)
-
-# ==============================================================================
-# RENDERIZAÇÃO DA JANELA INFERIOR COM GRADE (4 QUADRADOS)
-# ==============================================================================
-
-# Janela com grade 2x2 - lado direito inferior
-GRID_WINDOW_SIZE = 45
-GRID_WINDOW_LEFT = HOUSE_RIGHT - 140
-GRID_WINDOW_RIGHT = GRID_WINDOW_LEFT + GRID_WINDOW_SIZE
-GRID_WINDOW_TOP = HOUSE_TOP + 120
-GRID_WINDOW_BOTTOM = GRID_WINDOW_TOP + GRID_WINDOW_SIZE
-
-# Desenhar janela
-draw.rectangle(
-    [GRID_WINDOW_LEFT, GRID_WINDOW_TOP, GRID_WINDOW_RIGHT, GRID_WINDOW_BOTTOM],
-    fill='#B8D8E8',
-    outline='#3D3D36',
-    width=2
-)
-
-# Grade 2x2 (4 quadrados)
-mid_x = (GRID_WINDOW_LEFT + GRID_WINDOW_RIGHT) / 2
-mid_y = (GRID_WINDOW_TOP + GRID_WINDOW_BOTTOM) / 2
-
-# Linha vertical central
-draw.line(
-    [mid_x, GRID_WINDOW_TOP, mid_x, GRID_WINDOW_BOTTOM],
-    fill='#3D3D36',
-    width=2
-)
-
-# Linha horizontal central
-draw.line(
-    [GRID_WINDOW_LEFT, mid_y, GRID_WINDOW_RIGHT, mid_y],
-    fill='#3D3D36',
-    width=2
-)
-
-# ==============================================================================
-# RENDERIZAÇÃO DOS DEGRAUS DA ENTRADA
-# ==============================================================================
-
-# Degrau superior (próximo à porta)
-step1_width = DOOR_WIDTH + 20
-step1_height = 10
-step1_left = ROOF_PEAK_X - (step1_width / 2)
-step1_right = ROOF_PEAK_X + (step1_width / 2)
-
-draw.rectangle(
-    [step1_left, HOUSE_BOTTOM, step1_right, HOUSE_BOTTOM + step1_height],
-    fill='#9B9B8D',
-    outline='#3D3D36',
-    width=2
-)
-
-# Degrau inferior (mais largo)
-step2_width = step1_width + 20
-step2_left = ROOF_PEAK_X - (step2_width / 2)
-step2_right = ROOF_PEAK_X + (step2_width / 2)
-
-draw.rectangle(
-    [step2_left, HOUSE_BOTTOM + step1_height, 
-     step2_right, HOUSE_BOTTOM + (step1_height * 2)],
-    fill='#8B8B7D',
-    outline='#3D3D36',
-    width=2
-)
-
-# ==============================================================================
-# LINHA DE BASE DA FUNDAÇÃO
-# ==============================================================================
-
-# Linha horizontal que define a base da casa
-draw.line(
-    [HOUSE_LEFT - 20, HOUSE_BOTTOM, HOUSE_RIGHT + 20, HOUSE_BOTTOM],
-    fill='#3D3D36',
-    width=3
-)
-
-# ==============================================================================
-# SALVAR E EXIBIR RESULTADO
-# ==============================================================================
-
-import os
-
-# Criar pasta 'img' se não existir
-output_dir = 'img'
-if not os.path.exists(output_dir):
-    os.makedirs(output_dir)
-    print(f"Pasta '{output_dir}' criada com sucesso!")
-
-# Caminho completo do arquivo
-output_path = os.path.join(output_dir, 'casa_renderizada.png')
-
-# Salvar imagem no disco
-img.save(output_path)
-print("=" * 80)
-print("RENDERIZAÇÃO CONCLUÍDA COM SUCESSO!")
-print("=" * 80)
-print(f"Resolução da imagem: {WIDTH}x{HEIGHT} pixels")
-print(f"Dimensões da casa: {HOUSE_WIDTH:.0f}x{HOUSE_BODY_HEIGHT:.0f} pixels")
-print(f"Altura total (com telhado): {(HOUSE_BODY_HEIGHT + ROOF_HEIGHT):.0f} pixels")
-print(f"Arquivo salvo em: {output_path}")
-print("=" * 80)
-print("\nElementos renderizados:")
-print("✓ Telhado triangular")
-print("✓ Corpo da casa com textura de madeira")
-print("✓ Janela circular no sótão")
-print("✓ Duas janelas laterais")
-print("✓ Porta centralizada com painéis decorativos")
-print("✓ Janela com grade 2x2")
-print("✓ Degraus na entrada")
-print("=" * 80)
-
-# Exibir imagem (se ambiente suportar)
-img.show()
+# ==================== SALVAR ====================
+imagem.save('casa_renderizada.png')
+print("✓ Casa 3D renderizada com sucesso!")
+print(f"✓ Resolução: {LARGURA}x{ALTURA}px")
+print(f"✓ Profundidade lateral: {profundidade}px")
+print(f"✓ Efeitos aplicados: perspectiva isométrica, sombras, sobreposição")
