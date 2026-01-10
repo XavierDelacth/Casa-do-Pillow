@@ -2,8 +2,7 @@
 RENDERIZAÇÃO DE CASA 2D COM PROFUNDIDADE - PILLOW
 Projeto de Computação Gráfica - ISPTEC
 
-RESOLUÇÃO ESCOLHIDA: 1200x800 pixels
-Modificações: Telhado plano e 4 janelas apenas
+
 """
 
 from PIL import Image, ImageDraw
