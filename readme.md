@@ -39,10 +39,17 @@ A casa inclui os seguintes componentes:
 projeto-casa/
 │
 ├── NhaCasa.py          # Código principal
-├── README.md                     # Documentação
+├── README.md           # Documentação
+├── teste.html          # Animação em 3D   
 │
 └── img/                         # Pasta de saída
-    └── casa_renderizada.png     # Imagem gerada
+|   └── casa_renderizada.png     # Imagem gerada
+| 
+└── js/ 
+|   └── script.js
+| 
+└── css/ 
+    └── style.css
 ```
 
 ## 🚀 Como Executar
